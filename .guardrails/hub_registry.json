@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "validators": {
+    "sainatha/prompt_injection_detector": {
+      "import_path": "sainatha_grhub_prompt_injection_detector",
+      "exports": [
+        "PromptInjectionDetector"
+      ],
+      "installed_at": "2026-04-18T17:30:31.026762+00:00",
+      "package_name": "sainatha-grhub-prompt-injection-detector"
+    },
+    "groundedai/grounded_ai_hallucination": {
+      "import_path": "groundedai_grhub_grounded_ai_hallucination",
+      "exports": [
+        "GroundedAIHallucination"
+      ],
+      "installed_at": "2026-04-18T17:31:26.389214+00:00",
+      "package_name": "groundedai-grhub-grounded-ai-hallucination"
+    },
+    "guardrails/response_evaluator": {
+      "import_path": "guardrails_grhub_response_evaluator",
+      "exports": [
+        "ResponseEvaluator"
+      ],
+      "installed_at": "2026-04-18T17:31:52.999075+00:00",
+      "package_name": "guardrails-grhub-response-evaluator"
+    },
+    "guardrails/llamaguard_7b": {
+      "import_path": "guardrails_grhub_llamaguard_7b",
+      "exports": [
+        "LlamaGuard7B"
+      ],
+      "installed_at": "2026-04-19T13:49:45.047536+00:00",
+      "package_name": "guardrails-grhub-llamaguard-7b"
+    },
+    "guardrails/nsfw_text": {
+      "import_path": "guardrails_grhub_nsfw_text",
+      "exports": [
+        "NSFWText"
+      ],
+      "installed_at": "2026-04-19T13:55:50.175184+00:00",
+      "package_name": "guardrails-grhub-nsfw-text"
+    },
+    "guardrails/ban_list": {
+      "import_path": "guardrails_grhub_ban_list",
+      "exports": [
+        "BanList"
+      ],
+      "installed_at": "2026-04-19T14:46:25.086553+00:00",
+      "package_name": "guardrails-grhub-ban-list"
+    }
+  }
+}
