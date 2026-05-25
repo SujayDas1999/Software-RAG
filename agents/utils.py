@@ -10,13 +10,12 @@ load_dotenv()
 
 def _get_provider():
     return OpenAIProvider(
-        base_url='http://localhost:11434/v1',
-        api_key="ollama"
+        api_key=os.environ.get('OPENAI_KEY')
     )
 
 def get_model():
     model = OpenAIChatModel(
-        "gemma3:1b",
+        model_name='gpt-4o-mini',
         provider=_get_provider()
     )
 
