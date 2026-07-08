@@ -9,6 +9,7 @@ from models.agent_deps import AgentDeps
 from models.chat import ChatRequest, ChatResponse, FinalChatResponse
 from models.faiss_search import FaissSearchRequest
 from models.thread import Thread
+from services.guardrails import get_guardrail
 from services.ragas_evaluation import evaluate_ragas_metrics
 from services.thread_manager import get_thread_manager
 
@@ -20,10 +21,21 @@ app = FastAPI()
 async def chat(chat_request:ChatRequest):
     
     try:
+        guardrail = get_guardrail()
+        guardrail_result = await guardrail.evaluate(chat_request.user_prompt)
+
+        if guardrail_result.is_harmful:
+            return FinalChatResponse(
+                thread_id=chat_request.thread_id,
+                output=guardrail_result.blocked_message,
+                suggest_prompt=None,
+                retrieve_context=None,
+                evaluation_result=None,
+                guardrail_result=guardrail_result,
+            )
+
         thread_manager = get_thread_manager()
         thread_data = thread_manager.get_message_in_thread(thread_id=chat_request.thread_id)
-        # guardrail = get_guardrail()
-        # _ = guardrail.validate_user_input(chat_request.user_prompt)
         agent = await get_primary_agent()
         deps = AgentDeps(
             prompt=chat_request.user_prompt,
@@ -54,6 +66,7 @@ async def chat(chat_request:ChatRequest):
             suggest_prompt=result.output.suggest_prompt,
             retrieve_context=retrieved_context,
             evaluation_result=evaluation_result,
+            guardrail_result=guardrail_result,
         )
 
     except Exception as e:

@@ -33,14 +33,15 @@ async def evaluate_ragas_metrics(
 
     faithfulness_scorer = Faithfulness(llm=llm)
 
-    trimmed_response = agent_response
+    trimmed_response = agent_response[:1500]
     trimmed_contexts = []
 
-    for context in retrieve_context[:5]:
+    for context in retrieve_context[:3]:
         if isinstance(context, dict):
-            trimmed_contexts.append(context.get("context", str(context)))
+            context_text = context.get("context", str(context))
         else:
-            trimmed_contexts.append(str(context))
+            context_text = str(context)
+        trimmed_contexts.append(context_text[:1000])
 
     faithfulness_score = await faithfulness_scorer.ascore(
         user_input=user_prompt,

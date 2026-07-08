@@ -1,5 +1,64 @@
 # Enterprise-Grade Documentation & RAG Knowledge System
 
+## Setup
+
+### Prerequisites
+
+- Python 3.11+
+- `uv` installed
+
+### 1. Create the virtual environment
+
+```powershell
+uv venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+### 2. Install dependencies
+
+```powershell
+uv sync
+```
+
+### 3. Configure environment variables
+
+Create a `.env` file in the project root with your OpenAI API key:
+
+```env
+OPENAI_KEY=your_openai_api_key
+```
+
+### 4. Build the FAISS knowledge index
+
+This step reads [knowledge.md](knowledge.md) and creates the vector index in the `faiss/` folder.
+
+```powershell
+uv run python knowledge_base/crawler.py
+```
+
+### 5. Start the application
+
+```powershell
+uv run python main.py
+```
+
+The app will start on port `8080` by default.
+
+You can then open the API docs at:
+
+- http://127.0.0.1:8080/docs
+
+### 6. Example request
+
+You can call the chat endpoint with a POST request to `/chat` using the request body:
+
+```json
+{
+  "thread_id": "1",
+  "user_prompt": "What is OrionSphere CRM?"
+}
+```
+
 ## Project Report
 
 ---
