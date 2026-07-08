@@ -1,11 +1,15 @@
+import asyncio
+
 from fastapi import FastAPI, HTTPException, Response
-from guardrails.errors import ValidationError
 from langchain_community.vectorstores import FAISS
 from agents.chat_agent import get_chat_agent
 from agents.embedding.embedding import get_embedding_model
-from models.chat import ChatRequest, ChatResponse
+from agents.primary_agent import get_primary_agent
+from models.agent_deps import AgentDeps
+from models.chat import ChatRequest, ChatResponse, FinalChatResponse
 from models.faiss_search import FaissSearchRequest
 from models.thread import Thread
+from services.ragas_evaluation import evaluate_ragas_metrics
 from services.thread_manager import get_thread_manager
 
 
@@ -13,27 +17,45 @@ app = FastAPI()
 
 
 @app.post('/chat')
-async def chat(chat_request:ChatRequest) -> str:
+async def chat(chat_request:ChatRequest):
     
     try:
         thread_manager = get_thread_manager()
         thread_data = thread_manager.get_message_in_thread(thread_id=chat_request.thread_id)
         # guardrail = get_guardrail()
         # _ = guardrail.validate_user_input(chat_request.user_prompt)
-        agent = await get_chat_agent()
+        agent = await get_primary_agent()
+        deps = AgentDeps(
+            prompt=chat_request.user_prompt,
+            message_history=thread_data.thread_messages if thread_data is not None and thread_data.thread_messages is not None else [],
+        )
 
-        result = await agent.run(user_prompt=chat_request.user_prompt, message_history=thread_data.thread_messages if thread_data is not None and thread_data.thread_messages is not None else None)
-        
+        result = await agent.run(
+            user_prompt=chat_request.user_prompt,
+            deps=deps,
+            message_history=deps.message_history,
+        )
+
         thread_manager.add_update_message_in_thread(thread_id=chat_request.thread_id, model_message=result.all_messages())
-        
+
         # _ = guardrail.parse_llm_output(result.output)
 
-        return result.output
-    except ValidationError as e:
-       raise HTTPException(
-        status_code=400,
-        detail=str(e)
+        retrieved_context = deps.retrieved_context or getattr(result.output, "retrieve_context", None)
+
+        evaluation_result = await evaluate_ragas_metrics(
+            user_prompt=chat_request.user_prompt,
+            agent_response=result.output.output,
+            retrieve_context=retrieved_context,
         )
+
+        return FinalChatResponse(
+            thread_id=chat_request.thread_id,
+            output=result.output.output,
+            suggest_prompt=result.output.suggest_prompt,
+            retrieve_context=retrieved_context,
+            evaluation_result=evaluation_result,
+        )
+
     except Exception as e:
         return {
             "content": str(e),

@@ -1,8 +1,12 @@
 
 
 
+from typing import Any
+
+from langchain_community.vectorstores import FAISS
 from pydantic_ai import Agent, RunContext
 
+from agents.embedding.embedding import get_embedding_model
 from agents.utils import get_model
 from models.agent_deps import AgentDeps
 from models.chat import ChatResponse
@@ -17,7 +21,7 @@ ex - What can you do for me?
 
 2. get_rag_agent_tool
 - Use this tool to get answers to user questions.
-ex - What can AI do for me?
+ex - What can CRM Software do for me?
 
 ## IMPORTANT RULES
 1. Always use the given set of tools to answer any question which user has asked.
@@ -29,10 +33,9 @@ ex - What can AI do for me?
 we have a evaluation running in backgroud, if you are caught hallucinating, you will be awarded negative marks. 10 negative marks means we will decomission you.
 
 
-
 """
 
-def get_primary_agent():
+async def get_primary_agent():
     agent = Agent(
         model=get_model(),
         system_prompt=SYSTEM_PROMPT,
@@ -51,7 +54,25 @@ def get_primary_agent():
         """
         The purpose of this tool to call the rag agent, use this to answer questions which you cannot
         """
-        pass
+        embeddings = get_embedding_model()
+        db = FAISS.load_local(
+            folder_path='faiss',
+            embeddings=embeddings,
+            allow_dangerous_deserialization=True,
+            index_name='knowledge_docs'
+        )
+
+        data = db.similarity_search(
+            query=ctx.prompt,
+        )
+
+        retrieved_context = [
+            {"context": d.page_content, "metadata": d.metadata}
+            for d in data
+        ]
+        ctx.deps.retrieved_context = retrieved_context
+
+        return retrieved_context
 
 
 
