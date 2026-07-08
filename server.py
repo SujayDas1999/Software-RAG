@@ -10,6 +10,7 @@ from models.chat import ChatRequest, ChatResponse, FinalChatResponse
 from models.faiss_search import FaissSearchRequest
 from models.thread import Thread
 from services.guardrails import get_guardrail
+from services.groundedness_guardrail import get_groundedness_guardrail
 from services.ragas_evaluation import evaluate_ragas_metrics
 from services.thread_manager import get_thread_manager
 
@@ -54,19 +55,30 @@ async def chat(chat_request:ChatRequest):
 
         retrieved_context = deps.retrieved_context or getattr(result.output, "retrieve_context", None)
 
+        groundedness_guardrail = get_groundedness_guardrail()
+        groundedness_result = await groundedness_guardrail.evaluate(
+            user_prompt=chat_request.user_prompt,
+            response_text=result.output.output,
+            retrieved_context=retrieved_context,
+        )
+
         evaluation_result = await evaluate_ragas_metrics(
             user_prompt=chat_request.user_prompt,
             agent_response=result.output.output,
             retrieve_context=retrieved_context,
         )
 
+        output_text = result.output.output
+        if groundedness_result.is_harmful:
+            output_text = groundedness_result.blocked_message
+
         return FinalChatResponse(
             thread_id=chat_request.thread_id,
-            output=result.output.output,
+            output=output_text,
             suggest_prompt=result.output.suggest_prompt,
             retrieve_context=retrieved_context,
             evaluation_result=evaluation_result,
-            guardrail_result=guardrail_result,
+            guardrail_result=groundedness_result,
         )
 
     except Exception as e:
