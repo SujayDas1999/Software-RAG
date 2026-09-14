@@ -2,10 +2,11 @@ import asyncio
 
 from fastapi import FastAPI, HTTPException, Response
 from langchain_community.vectorstores import FAISS
+from agents import text_to_sql_agent
 from agents.chat_agent import get_chat_agent
 from agents.embedding.embedding import get_embedding_model
 from agents.primary_agent import get_primary_agent
-from models.agent_deps import AgentDeps
+from models.agent_deps import AgentDeps, TextToSqlAgentDeps
 from models.chat import ChatRequest, ChatResponse, FinalChatResponse
 from models.faiss_search import FaissSearchRequest
 from models.thread import Thread
@@ -13,6 +14,7 @@ from services.guardrails import get_guardrail
 from services.groundedness_guardrail import get_groundedness_guardrail
 from services.ragas_evaluation import evaluate_ragas_metrics
 from services.thread_manager import get_thread_manager
+from agents.text_to_sql_agent import get_text_to_sql_agent
 
 
 app = FastAPI()
@@ -107,3 +109,15 @@ def search_faiss_db(request: FaissSearchRequest):
     )
 
     return data
+
+@app.post('/text-sql')
+async def text_to_sql(search: str):
+    agent = await get_text_to_sql_agent()
+    deps = TextToSqlAgentDeps(
+        prompt=search
+    )
+    response = await agent.run(user_prompt=search, deps=deps)
+    result = response.output
+    
+
+    return {"result":result}
